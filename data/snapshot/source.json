@@ -1,0 +1,10 @@
+{
+  "url": "https://cricsheet.org/downloads/all_json.zip",
+  "downloaded_utc": "2026-11-28T02:07:54Z",
+  "zip_bytes": 150220674,
+  "zip_sha256": "9d40e3d2688a81c987885fc927790762de14c0aba9b3454ef92a8591f789c04c",
+  "cutoff": "2026-11-25",
+  "matches": 10928,
+  "deliveries": 2495865,
+  "licence": "Open Data Commons Attribution License 1.0 (Cricsheet, cricsheet.org)"
+}
