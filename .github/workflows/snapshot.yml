@@ -19,10 +19,18 @@ jobs:
       - run: pip install -e .
       - name: Download Cricsheet, all matches, JSON
         run: |
-          curl -fsSL --retry 3 -o all_json.zip https://cricsheet.org/downloads/all_json.zip
-          ls -l all_json.zip && sha256sum all_json.zip
+          UA="t20-win-probability/0.1 (+https://github.com/gbadedata/t20-win-probability)"
+          for url in https://cricsheet.org/downloads/all_json.zip https://cricsheet.org/downloads/all_male_json.zip; do
+            echo "Trying $url"
+            curl -fsSL --retry 3 -A "$UA" -o all_json.zip "$url" || continue
+            ls -l all_json.zip
+            if [ "$(head -c 2 all_json.zip)" = "PK" ]; then echo "URL=$url" >> "$GITHUB_ENV"; break; fi
+            echo "Not a zip. First bytes:"; head -c 600 all_json.zip; echo; rm -f all_json.zip
+          done
+          test -f all_json.zip
+          sha256sum all_json.zip
       - name: Build the snapshot (men's T20, on or before the cutoff)
-        run: python -m t20wp.snapshot --zip all_json.zip --out data/snapshot --url https://cricsheet.org/downloads/all_json.zip
+        run: python -m t20wp.snapshot --zip all_json.zip --out data/snapshot --url "$URL"
       - run: ls -l data/snapshot
       - name: Commit the snapshot
         run: |
