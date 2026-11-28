@@ -1,0 +1,33 @@
+name: snapshot
+
+# Builds the pinned data snapshot from Cricsheet on GitHub's runners and commits it.
+# Run by hand (Actions tab > snapshot > Run workflow) when the cutoff in src/t20wp/config.py changes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Download Cricsheet, all matches, JSON
+        run: |
+          curl -fsSL --retry 3 -o all_json.zip https://cricsheet.org/downloads/all_json.zip
+          ls -l all_json.zip && sha256sum all_json.zip
+      - name: Build the snapshot (men's T20, on or before the cutoff)
+        run: python -m t20wp.snapshot --zip all_json.zip --out data/snapshot --url https://cricsheet.org/downloads/all_json.zip
+      - run: ls -l data/snapshot
+      - name: Commit the snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshot
+          git commit -m "Data snapshot: Cricsheet men's T20 matches up to the configured cutoff" || echo "Nothing changed"
+          git push
