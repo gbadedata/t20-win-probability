@@ -15,7 +15,8 @@ import polars as pl
 
 from .config import NOT_A_WICKET
 
-# Applied in this order; the first that applies is the match's reason.
+# Applied in this order; the first that applies is the match's reason. The snapshot stores facts
+# only; these rules run on load (apply_rules), so changing a rule never needs a new download.
 REASONS = [
     ("no_result", "Abandoned or no result"),
     ("tie", "Tied in regulation (a super over decided it)"),
@@ -23,7 +24,8 @@ REASONS = [
     ("reduced_overs", "Not a full 20-over match"),
     ("not_six_ball_overs", "Overs of other than six balls"),
     ("incomplete", "Fewer than two innings recorded"),
-    ("target_mismatch", "Second-innings target is not first-innings total + 1"),
+    ("first_innings_cut_short", "No recorded target, and the first innings stopped before 20 overs with wickets left"),
+    ("target_mismatch", "Recorded target is not the first-innings total + 1"),
     ("winner_inconsistent", "Recorded winner disagrees with the scores"),
 ]
 REASON_CODES = [r for r, _ in REASONS]
@@ -36,7 +38,7 @@ MATCH_SCHEMA = {
     "inn1_runs": pl.Int32, "inn1_wkts": pl.Int32, "inn1_legal": pl.Int32,
     "target_runs": pl.Int32, "target_overs": pl.Float64,
     "inn2_runs": pl.Int32, "inn2_wkts": pl.Int32, "inn2_legal": pl.Int32,
-    "chase_won": pl.Boolean, "reason": pl.String,
+    "chase_won": pl.Boolean,
 }
 BALL_SCHEMA = {
     "match_id": pl.String, "innings": pl.Int8, "seq": pl.Int16, "over": pl.Int8, "legal": pl.Boolean,
@@ -66,30 +68,6 @@ def _innings_summary(inn: dict) -> tuple[int, int, int]:
     return runs + pen.get("pre", 0) + pen.get("post", 0), wkts, legal
 
 
-def _reason(info: dict, main: list[dict], s1, s2, target_runs, target_overs) -> str | None:
-    outcome = info.get("outcome", {})
-    if outcome.get("result") == "no result":
-        return "no_result"
-    if outcome.get("result") == "tie":
-        return "tie"
-    if outcome.get("method"):
-        return "rain_rule"
-    if info.get("overs") != 20 or (target_overs is not None and target_overs != 20):
-        return "reduced_overs"
-    if info.get("balls_per_over", 6) != 6:
-        return "not_six_ball_overs"
-    if len(main) < 2 or target_runs is None:
-        return "incomplete"
-    if target_runs != s1[0] + 1:
-        return "target_mismatch"
-    winner = outcome.get("winner")
-    chased = s2[0] >= target_runs
-    expected = main[1]["team"] if chased else main[0]["team"]
-    if winner != expected:
-        return "winner_inconsistent"
-    return None
-
-
 def parse_match(match_id: str, doc: dict) -> tuple[dict, list[dict]]:
     info = doc["info"]
     people = info.get("registry", {}).get("people", {})
@@ -99,7 +77,6 @@ def parse_match(match_id: str, doc: dict) -> tuple[dict, list[dict]]:
     target = main[1].get("target", {}) if len(main) > 1 else {}
     target_runs, target_overs = target.get("runs"), target.get("overs")
     outcome = info.get("outcome", {})
-    reason = _reason(info, main, s1, s2, target_runs, target_overs)
     teams = info.get("teams", [None, None])
     d0 = info["dates"][0]
     match = {
@@ -112,7 +89,6 @@ def parse_match(match_id: str, doc: dict) -> tuple[dict, list[dict]]:
         "target_runs": target_runs, "target_overs": float(target_overs) if target_overs is not None else None,
         "inn2_runs": s2[0], "inn2_wkts": s2[1], "inn2_legal": s2[2],
         "chase_won": (outcome.get("winner") == main[1]["team"]) if len(main) > 1 and outcome.get("winner") else None,
-        "reason": reason,
     }
     balls = []
     for i, inn in enumerate(main[:2], start=1):
@@ -137,6 +113,32 @@ def parse_match(match_id: str, doc: dict) -> tuple[dict, list[dict]]:
     return match, balls
 
 
+def apply_rules(matches: pl.DataFrame) -> pl.DataFrame:
+    """Add target (recorded, or derived as first-innings total + 1), its source, and the reason code."""
+    m = matches.drop("reason", "target", "target_source", strict=False)
+    target = pl.coalesce(pl.col("target_runs"), pl.col("inn1_runs") + 1)
+    expected = pl.when(pl.col("inn2_runs") >= target).then(pl.col("chasing")).otherwise(pl.col("bat_first"))
+    rules = [
+        pl.col("result") == "no result",
+        pl.col("result") == "tie",
+        pl.col("method").is_not_null(),
+        (pl.col("overs") != 20) | (pl.col("target_overs").is_not_null() & (pl.col("target_overs") != 20)),
+        pl.col("balls_per_over") != 6,
+        pl.col("chasing").is_null(),
+        pl.col("target_runs").is_null() & (pl.col("inn1_legal") < 120) & (pl.col("inn1_wkts") < 10),
+        pl.col("target_runs").is_not_null() & (pl.col("target_runs") != pl.col("inn1_runs") + 1),
+        pl.col("winner") != expected,
+    ]
+    reason = pl.lit(None, dtype=pl.String)
+    for code, cond in reversed(list(zip(REASON_CODES, rules, strict=True))):
+        reason = pl.when(cond.fill_null(False)).then(pl.lit(code)).otherwise(reason)
+    return m.with_columns(
+        target=target.cast(pl.Int32),
+        target_source=pl.when(pl.col("target_runs").is_not_null()).then(pl.lit("recorded")).otherwise(pl.lit("derived")),
+        reason=reason,
+    )
+
+
 def iter_zip(path: Path) -> Iterator[tuple[str, bytes]]:
     with zipfile.ZipFile(path) as z:
         for name in sorted(z.namelist()):
@@ -152,7 +154,7 @@ def build_tables(docs: Iterable[tuple[str, dict]]) -> tuple[pl.DataFrame, pl.Dat
         balls.extend(b)
     raw_schema = {k: (pl.String if v == pl.Date else v) for k, v in MATCH_SCHEMA.items()}
     mdf = pl.DataFrame(matches, schema=raw_schema)
-    mdf = mdf.with_columns(pl.col("date").str.to_date()).sort(["date", "match_id"])
+    mdf = apply_rules(mdf.with_columns(pl.col("date").str.to_date()).sort(["date", "match_id"]))
     bdf = pl.DataFrame(balls, schema=BALL_SCHEMA)
     return mdf, bdf
 

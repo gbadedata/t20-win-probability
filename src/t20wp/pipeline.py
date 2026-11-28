@@ -13,15 +13,17 @@ from . import models as M
 from . import players as P
 from .config import SEED, TEST_START, TRAIN_END, VALID_YEAR
 from .features import FEATURES, chase_states, is_major, phase
-from .parse import REASONS
+from .parse import REASONS, apply_rules
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def exclusion_log(matches: pl.DataFrame) -> list[dict]:
     counts = dict(matches.group_by("reason").len().iter_rows())
+    used = matches.filter(pl.col("reason").is_null())
     rows = [{"reason": "used", "description": "Completed 20-over chase with a consistent result",
-             "matches": int(counts.get(None, 0))}]
+             "matches": used.height,
+             "of_which_target_derived": int((used["target_source"] == "derived").sum())}]
     rows += [{"reason": r, "description": d, "matches": int(counts.get(r, 0))} for r, d in REASONS]
     assert sum(r["matches"] for r in rows) == matches.height
     return rows
@@ -39,7 +41,7 @@ def xy(df: pl.DataFrame):
 
 
 def run(snapshot: Path, out: Path, figures: Path | None) -> dict:
-    matches = pl.read_parquet(snapshot / "matches.parquet")
+    matches = apply_rules(pl.read_parquet(snapshot / "matches.parquet"))
     balls = pl.read_parquet(snapshot / "deliveries.parquet")
     log = exclusion_log(matches)
     states = chase_states(matches, balls)
@@ -75,6 +77,33 @@ def run(snapshot: Path, out: Path, figures: Path | None) -> dict:
         by_phase[ph] = {"states": int(m.sum()),
                         **{n: {"brier": M.brier(yte[m], preds[n][m]), "ece": M.ece(yte[m], preds[n][m])}
                            for n in (base, best)}}
+    # How each model ranked on the validation season, where settings were chosen. The isotonic
+    # model is fitted on this season, so its validation score is in-sample and left out.
+    validation = {f.name: M.scores(yva, f.predict(Xva)) for f in fitted if f.iso is None}
+    # Drift diagnostic: calibration-in-the-large by slice, on the validation season and on the test
+    # seasons, for the logistic model. Reported, not used to change any model.
+    drift = {}
+    for label, frame, X_, y_ in (("validation 2023", va, Xva, yva), ("test 2024 onwards", te, Xte, yte)):
+        p_ = fitted[1].predict(X_)
+        for s_name, mask in (("major competitions", frame["major"].to_numpy()),
+                             ("other matches", ~frame["major"].to_numpy())):
+            a, _ = M.calibration_line(y_[mask], p_[mask])
+            drift[f"{label} | {s_name}"] = {"states": int(mask.sum()), "intercept": a,
+                                            "mean_predicted": float(p_[mask].mean()),
+                                            "observed": float(y_[mask].mean())}
+    groups = ["IPL", "Other major leagues", "Internationals, full members", "Internationals, other",
+              "Other club competitions"]
+    for label, frame, X_, y_ in (("validation 2023", va, Xva, yva), ("test 2024 onwards", te, Xte, yte)):
+        p_ = fitted[1].predict(X_)
+        g_ = frame["group"].to_numpy()
+        for g in groups:
+            mask = g_ == g
+            if mask.sum() >= 2000:
+                a, _ = M.calibration_line(y_[mask], p_[mask])
+                drift[f"{label} | {g}"] = {"states": int(mask.sum()),
+                                           "matches": int(frame.filter(pl.Series(mask))["match_id"].n_unique()),
+                                           "intercept": a, "mean_predicted": float(p_[mask].mean()),
+                                           "observed": float(y_[mask].mean())}
     major = te["major"].to_numpy()
     by_slice = {s: {"states": int(mask.sum()), "matches": int(len(np.unique(ids[mask]))),
                     **{n: M.scores(yte[mask], preds[n][mask]) for n in (base, best)}}
@@ -108,11 +137,14 @@ def run(snapshot: Path, out: Path, figures: Path | None) -> dict:
         "by_phase": by_phase,
         "by_slice": by_slice,
         "reliability": {n: M.reliability(yte, preds[n]) for n in (base, best, fitted[0].name)},
+        "reliability_major_logistic": M.reliability(yte[major], preds[base][major]),
+        "validation": validation,
+        "drift": drift,
         "players": player_results,
     }
     if figures is not None:
         from .figures import make_all
-        make_all(result, matches, balls, gbm_mono, figures)  # adds result["worm"]
+        make_all(result, matches, balls, fitted[1], figures)  # logistic: the model validation selects
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps(result, indent=2, default=float) + "\n")
     return result

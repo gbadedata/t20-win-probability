@@ -76,3 +76,25 @@ def test_metrics_and_match_bootstrap():
     assert ece(y, y * 0.98 + 0.01) < 0.02
     boot = match_bootstrap(np.array(["a", "a", "b", "b", "c", "c"]), y, p, np.full(6, 0.5), reps=200, seed=1)
     assert boot["log_loss_diff"] < 0 and boot["log_loss_diff_ci"][1] < 0 and boot["matches"] == 3
+
+
+def test_missing_target_is_derived_when_the_first_innings_is_complete():
+    from conftest import delivery, match
+    all_out = [delivery(1, wicket="bowled")] * 10           # 10 runs, all out after 10 balls
+    m, _ = build_tables([("d", match(all_out, [delivery(6), delivery(6)], winner="Beta", target=0))])
+    row = m.row(0, named=True)
+    assert (row["reason"], row["target_source"], row["target"]) == (None, "derived", 11)
+
+
+def test_missing_target_with_a_short_first_innings_is_set_aside(docs):
+    from conftest import delivery, match
+    short = [delivery(4)] * 6                                # 6 balls, no wickets, no recorded target
+    m, _ = build_tables([("c", match(short, [delivery(6)] * 5, winner="Beta", target=0))])
+    assert m["reason"][0] == "first_innings_cut_short"
+
+
+def test_rules_rerun_on_load_give_the_same_reasons(docs):
+    from t20wp.parse import apply_rules
+    m, _ = tables(docs, list(docs))
+    again = apply_rules(m.drop("reason"))
+    assert again["reason"].to_list() == m["reason"].to_list()

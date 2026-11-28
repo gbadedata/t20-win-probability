@@ -53,7 +53,8 @@ def match(first, second, winner=None, result=None, method=None, date="2024-05-01
                      "overs": overs, "balls_per_over": 6, "team_type": team_type, "teams": list(teams),
                      "venue": "Ground", "outcome": outcome,
                      "registry": {"people": {"A Bat": "p1", "B Bowl": "p2", "C Other": "p3"}}},
-            "innings": [i1, innings(teams[1], second, target=target or runs1 + 1), *extra_innings]}
+            "innings": [i1, innings(teams[1], second, target=(runs1 + 1 if target is None else target) or None),
+                        *extra_innings]}
 
 
 @pytest.fixture

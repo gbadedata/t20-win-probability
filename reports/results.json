@@ -1,0 +1,842 @@
+{
+  "snapshot": {
+    "url": "https://cricsheet.org/downloads/all_json.zip",
+    "downloaded_utc": "2026-11-28T02:07:54Z",
+    "zip_bytes": 150220674,
+    "zip_sha256": "9d40e3d2688a81c987885fc927790762de14c0aba9b3454ef92a8591f789c04c",
+    "cutoff": "2026-11-25",
+    "matches": 10928,
+    "deliveries": 2495865,
+    "licence": "Open Data Commons Attribution License 1.0 (Cricsheet, cricsheet.org)"
+  },
+  "matches_in_snapshot": 10928,
+  "exclusions": [
+    {
+      "reason": "used",
+      "description": "Completed 20-over chase with a consistent result",
+      "matches": 9796,
+      "of_which_target_derived": 743
+    },
+    {
+      "reason": "no_result",
+      "description": "Abandoned or no result",
+      "matches": 215
+    },
+    {
+      "reason": "tie",
+      "description": "Tied in regulation (a super over decided it)",
+      "matches": 116
+    },
+    {
+      "reason": "rain_rule",
+      "description": "Target revised by a rain rule (DLS or similar)",
+      "matches": 374
+    },
+    {
+      "reason": "reduced_overs",
+      "description": "Not a full 20-over match",
+      "matches": 224
+    },
+    {
+      "reason": "not_six_ball_overs",
+      "description": "Overs of other than six balls",
+      "matches": 187
+    },
+    {
+      "reason": "incomplete",
+      "description": "Fewer than two innings recorded",
+      "matches": 0
+    },
+    {
+      "reason": "first_innings_cut_short",
+      "description": "No recorded target, and the first innings stopped before 20 overs with wickets left",
+      "matches": 15
+    },
+    {
+      "reason": "target_mismatch",
+      "description": "Recorded target is not the first-innings total + 1",
+      "matches": 1
+    },
+    {
+      "reason": "winner_inconsistent",
+      "description": "Recorded winner disagrees with the scores",
+      "matches": 0
+    }
+  ],
+  "states": {
+    "train": 644763,
+    "validation": 92515,
+    "test": 358582,
+    "train_matches": 5678,
+    "validation_matches": 840,
+    "test_matches": 3278,
+    "test_dates": [
+      "2024-01-01",
+      "2026-11-25"
+    ],
+    "chase_win_rate_train": 0.4950950969581071,
+    "chase_win_rate_test": 0.4879915890925925
+  },
+  "settings": {
+    "gbm_unconstrained": {
+      "max_leaf_nodes": 63,
+      "learning_rate": 0.05,
+      "trees": 92,
+      "validation_log_loss": 0.37112
+    },
+    "gbm_monotone": {
+      "max_leaf_nodes": 63,
+      "learning_rate": 0.1,
+      "trees": 68,
+      "validation_log_loss": 0.37194
+    }
+  },
+  "test": {
+    "Target only (before the chase starts)": {
+      "log_loss": 0.566997566134931,
+      "brier": 0.1924675956245254,
+      "ece": 0.04297708638215716,
+      "auc": 0.7803542127714826,
+      "calibration_intercept": 0.1954042594621632,
+      "calibration_slope": 0.8721166904874098
+    },
+    "Logistic regression": {
+      "log_loss": 0.36159567548020105,
+      "brier": 0.11814792136148615,
+      "ece": 0.021869966369605965,
+      "auc": 0.9170698367017244,
+      "calibration_intercept": 0.18217296805929417,
+      "calibration_slope": 1.0243629840097996
+    },
+    "Gradient boosting, unconstrained": {
+      "log_loss": 0.3665191590962547,
+      "brier": 0.11910638871303154,
+      "ece": 0.02211851411949635,
+      "auc": 0.9154509697489732,
+      "calibration_intercept": 0.19224381408098812,
+      "calibration_slope": 1.0521430310342754
+    },
+    "Gradient boosting, monotone constraints": {
+      "log_loss": 0.3659719200153048,
+      "brier": 0.11912307198482025,
+      "ece": 0.021705520970764586,
+      "auc": 0.9153769733241073,
+      "calibration_intercept": 0.1896046454348275,
+      "calibration_slope": 1.0240454354230093
+    },
+    "Gradient boosting, monotone constraints + isotonic recalibration": {
+      "log_loss": 0.36692706795017094,
+      "brier": 0.11908248144628726,
+      "ece": 0.01640244341561956,
+      "auc": 0.9149918974247438,
+      "calibration_intercept": -0.06929006318215863,
+      "calibration_slope": 0.9625470959368368
+    }
+  },
+  "monotone_vs_logistic": {
+    "log_loss_diff": 0.004376244535103768,
+    "log_loss_diff_ci": [
+      0.0006024124231526521,
+      0.00841240944726107
+    ],
+    "brier_diff": 0.0009751506233341006,
+    "brier_diff_ci": [
+      -0.00015978143049189108,
+      0.0021993379209573286
+    ],
+    "matches": 3278
+  },
+  "isotonic_vs_monotone": {
+    "log_loss_diff": 0.0009551479348661185,
+    "log_loss_diff_ci": [
+      -0.002054086007587129,
+      0.003987295917749421
+    ],
+    "brier_diff": -4.059053853298911e-05,
+    "brier_diff_ci": [
+      -0.001090000275947244,
+      0.0009552468524628491
+    ],
+    "matches": 3278
+  },
+  "monotonicity_audit": {
+    "Logistic regression": {
+      "states": 20000,
+      "wicket_lost_raises_p": 0.0,
+      "more_runs_needed_raises_p": 0.0
+    },
+    "Gradient boosting, unconstrained": {
+      "states": 20000,
+      "wicket_lost_raises_p": 0.0055954015972328195,
+      "more_runs_needed_raises_p": 0.00625
+    },
+    "Gradient boosting, monotone constraints": {
+      "states": 20000,
+      "wicket_lost_raises_p": 0.0,
+      "more_runs_needed_raises_p": 0.0
+    }
+  },
+  "by_phase": {
+    "powerplay (overs 1-6)": {
+      "states": 123242,
+      "Logistic regression": {
+        "brier": 0.15831204617502884,
+        "ece": 0.033429659936094966
+      },
+      "Gradient boosting, monotone constraints": {
+        "brier": 0.1588966633463046,
+        "ece": 0.026738999357175625
+      }
+    },
+    "middle (overs 7-15)": {
+      "states": 170786,
+      "Logistic regression": {
+        "brier": 0.10719885250111309,
+        "ece": 0.021660565283900837
+      },
+      "Gradient boosting, monotone constraints": {
+        "brier": 0.10853046214192592,
+        "ece": 0.02271844546805279
+      }
+    },
+    "death (overs 16-20)": {
+      "states": 64554,
+      "Logistic regression": {
+        "brier": 0.07043655729600663,
+        "ece": 0.017514993386370824
+      },
+      "Gradient boosting, monotone constraints": {
+        "brier": 0.07121422850581806,
+        "ece": 0.019300899723162516
+      }
+    }
+  },
+  "by_slice": {
+    "major competitions": {
+      "states": 175313,
+      "matches": 1548,
+      "Logistic regression": {
+        "log_loss": 0.40890441692734675,
+        "brier": 0.13515293719672958,
+        "ece": 0.06632814611089564,
+        "auc": 0.9009857592339157,
+        "calibration_intercept": 0.5293645895602895,
+        "calibration_slope": 1.0249862428040708
+      },
+      "Gradient boosting, monotone constraints": {
+        "log_loss": 0.41484090998565687,
+        "brier": 0.13640545712299054,
+        "ece": 0.07070162305536734,
+        "auc": 0.8996243736506094,
+        "calibration_intercept": 0.5547565540302674,
+        "calibration_slope": 1.0021153653371335
+      }
+    },
+    "other matches": {
+      "states": 183269,
+      "matches": 1730,
+      "Logistic regression": {
+        "log_loss": 0.3163406820589272,
+        "brier": 0.10188112042338948,
+        "ece": 0.02496945354700482,
+        "auc": 0.9377865203083032,
+        "calibration_intercept": -0.22458347438247547,
+        "calibration_slope": 1.1077267263532535
+      },
+      "Gradient boosting, monotone constraints": {
+        "log_loss": 0.319224410951184,
+        "brier": 0.10259094278824006,
+        "ece": 0.02747688898765636,
+        "auc": 0.9369835179288571,
+        "calibration_intercept": -0.23625800848933648,
+        "calibration_slope": 1.1339503786043865
+      }
+    }
+  },
+  "reliability": {
+    "Logistic regression": [
+      {
+        "bin": 0,
+        "n": 87530,
+        "predicted": 0.031738115203124063,
+        "observed": 0.02932708785559237
+      },
+      {
+        "bin": 1,
+        "n": 35284,
+        "predicted": 0.1472492267546691,
+        "observed": 0.17387484412198165
+      },
+      {
+        "bin": 2,
+        "n": 27831,
+        "predicted": 0.24888685049573042,
+        "observed": 0.2987316301965434
+      },
+      {
+        "bin": 3,
+        "n": 23703,
+        "predicted": 0.34864193211677164,
+        "observed": 0.3974602371007889
+      },
+      {
+        "bin": 4,
+        "n": 21482,
+        "predicted": 0.44900580326996514,
+        "observed": 0.5040033516432362
+      },
+      {
+        "bin": 5,
+        "n": 20310,
+        "predicted": 0.5494188338126399,
+        "observed": 0.5973904480551453
+      },
+      {
+        "bin": 6,
+        "n": 21010,
+        "predicted": 0.6505656902271845,
+        "observed": 0.685149928605426
+      },
+      {
+        "bin": 7,
+        "n": 22047,
+        "predicted": 0.7509553713220241,
+        "observed": 0.7765228829319182
+      },
+      {
+        "bin": 8,
+        "n": 26603,
+        "predicted": 0.8518399906638879,
+        "observed": 0.8527233770627373
+      },
+      {
+        "bin": 9,
+        "n": 72782,
+        "predicted": 0.9715348973323049,
+        "observed": 0.9808469126981946
+      }
+    ],
+    "Gradient boosting, monotone constraints": [
+      {
+        "bin": 0,
+        "n": 85348,
+        "predicted": 0.032995056554960156,
+        "observed": 0.03386136757744763
+      },
+      {
+        "bin": 1,
+        "n": 37080,
+        "predicted": 0.14704126032667886,
+        "observed": 0.16089536138079827
+      },
+      {
+        "bin": 2,
+        "n": 29127,
+        "predicted": 0.24800511747668125,
+        "observed": 0.3061420674975109
+      },
+      {
+        "bin": 3,
+        "n": 25045,
+        "predicted": 0.34822155337648825,
+        "observed": 0.3983629466959473
+      },
+      {
+        "bin": 4,
+        "n": 19917,
+        "predicted": 0.449228625927916,
+        "observed": 0.5082592759953808
+      },
+      {
+        "bin": 5,
+        "n": 20674,
+        "predicted": 0.5515123320383631,
+        "observed": 0.5881783883138241
+      },
+      {
+        "bin": 6,
+        "n": 21194,
+        "predicted": 0.6511011965478907,
+        "observed": 0.6861847692743229
+      },
+      {
+        "bin": 7,
+        "n": 22422,
+        "predicted": 0.7513998977990084,
+        "observed": 0.7785656944072785
+      },
+      {
+        "bin": 8,
+        "n": 26566,
+        "predicted": 0.8529718395577731,
+        "observed": 0.862455770533765
+      },
+      {
+        "bin": 9,
+        "n": 71209,
+        "predicted": 0.9736403452582296,
+        "observed": 0.9835835357890155
+      }
+    ],
+    "Target only (before the chase starts)": [
+      {
+        "bin": 0,
+        "n": 33002,
+        "predicted": 0.05658880448667449,
+        "observed": 0.11996242651960487
+      },
+      {
+        "bin": 1,
+        "n": 45788,
+        "predicted": 0.1500522763639344,
+        "observed": 0.22274395038001224
+      },
+      {
+        "bin": 2,
+        "n": 47400,
+        "predicted": 0.2519723150449981,
+        "observed": 0.3217510548523207
+      },
+      {
+        "bin": 3,
+        "n": 45231,
+        "predicted": 0.34991720300699264,
+        "observed": 0.35539784660962614
+      },
+      {
+        "bin": 4,
+        "n": 38380,
+        "predicted": 0.4505040619686579,
+        "observed": 0.5176654507556019
+      },
+      {
+        "bin": 5,
+        "n": 38307,
+        "predicted": 0.5508599182272383,
+        "observed": 0.6034145195395098
+      },
+      {
+        "bin": 6,
+        "n": 34449,
+        "predicted": 0.6509420973628558,
+        "observed": 0.6535167929402885
+      },
+      {
+        "bin": 7,
+        "n": 30547,
+        "predicted": 0.7514111670212223,
+        "observed": 0.7757881297672439
+      },
+      {
+        "bin": 8,
+        "n": 29414,
+        "predicted": 0.8453938425539602,
+        "observed": 0.8342625960427007
+      },
+      {
+        "bin": 9,
+        "n": 16064,
+        "predicted": 0.9389988035790617,
+        "observed": 0.9815737051792829
+      }
+    ]
+  },
+  "reliability_major_logistic": [
+    {
+      "bin": 0,
+      "n": 40916,
+      "predicted": 0.036472484648889386,
+      "observed": 0.04900283507674259
+    },
+    {
+      "bin": 1,
+      "n": 19296,
+      "predicted": 0.1471695703218475,
+      "observed": 0.2228959369817579
+    },
+    {
+      "bin": 2,
+      "n": 15763,
+      "predicted": 0.24930533245262648,
+      "observed": 0.3829854723085707
+    },
+    {
+      "bin": 3,
+      "n": 12906,
+      "predicted": 0.34845233390938857,
+      "observed": 0.47822718115605145
+    },
+    {
+      "bin": 4,
+      "n": 11900,
+      "predicted": 0.448513626394159,
+      "observed": 0.5830252100840336
+    },
+    {
+      "bin": 5,
+      "n": 11029,
+      "predicted": 0.5498357950654684,
+      "observed": 0.673587813945054
+    },
+    {
+      "bin": 6,
+      "n": 10813,
+      "predicted": 0.6493933240356295,
+      "observed": 0.7439193563303431
+    },
+    {
+      "bin": 7,
+      "n": 10820,
+      "predicted": 0.7503486051468604,
+      "observed": 0.8262476894639557
+    },
+    {
+      "bin": 8,
+      "n": 12483,
+      "predicted": 0.8519112880742121,
+      "observed": 0.897540655291196
+    },
+    {
+      "bin": 9,
+      "n": 29387,
+      "predicted": 0.9693495105239283,
+      "observed": 0.9861503385850886
+    }
+  ],
+  "validation": {
+    "Target only (before the chase starts)": {
+      "log_loss": 0.5718201003254927,
+      "brier": 0.19361787270211928,
+      "ece": 0.06033859304150501,
+      "auc": 0.781814918292626,
+      "calibration_intercept": 0.2629177407859599,
+      "calibration_slope": 0.9074702119520542
+    },
+    "Logistic regression": {
+      "log_loss": 0.36512215215983784,
+      "brier": 0.11836527396647621,
+      "ece": 0.0281861939801006,
+      "auc": 0.9168150414111641,
+      "calibration_intercept": 0.24566303015417879,
+      "calibration_slope": 1.0439106750597658
+    },
+    "Gradient boosting, unconstrained": {
+      "log_loss": 0.37111658101415995,
+      "brier": 0.1195941221488891,
+      "ece": 0.029822412739143433,
+      "auc": 0.9149747203495334,
+      "calibration_intercept": 0.2595109418572322,
+      "calibration_slope": 1.0657071431931016
+    },
+    "Gradient boosting, monotone constraints": {
+      "log_loss": 0.37194194852586526,
+      "brier": 0.12018901425504067,
+      "ece": 0.030471952215270725,
+      "auc": 0.9141511699024427,
+      "calibration_intercept": 0.261832727337677,
+      "calibration_slope": 1.0372198652037343
+    }
+  },
+  "drift": {
+    "validation 2023 | major competitions": {
+      "states": 57693,
+      "intercept": 0.3803903172413954,
+      "mean_predicted": 0.4645774237292682,
+      "observed": 0.5131818418178982
+    },
+    "validation 2023 | other matches": {
+      "states": 34822,
+      "intercept": -0.06297488322414606,
+      "mean_predicted": 0.5289038239250566,
+      "observed": 0.523261156739992
+    },
+    "test 2024 onwards | major competitions": {
+      "states": 175313,
+      "intercept": 0.5293645895602895,
+      "mean_predicted": 0.4473245778742053,
+      "observed": 0.513652723985101
+    },
+    "test 2024 onwards | other matches": {
+      "states": 183269,
+      "intercept": -0.22458347438247547,
+      "mean_predicted": 0.48640569024686275,
+      "observed": 0.4634444450507178
+    },
+    "validation 2023 | IPL": {
+      "states": 8428,
+      "matches": 71,
+      "intercept": 0.16973071440715107,
+      "mean_predicted": 0.3880338791487821,
+      "observed": 0.4345040341718083
+    },
+    "validation 2023 | Other major leagues": {
+      "states": 43636,
+      "matches": 385,
+      "intercept": 0.32123174892369544,
+      "mean_predicted": 0.4830795544772086,
+      "observed": 0.5203501695847466
+    },
+    "validation 2023 | Internationals, full members": {
+      "states": 5629,
+      "matches": 50,
+      "intercept": 1.1887108541656644,
+      "mean_predicted": 0.4357534792288611,
+      "observed": 0.5754130396162729
+    },
+    "validation 2023 | Internationals, other": {
+      "states": 27866,
+      "matches": 268,
+      "intercept": -0.22075102475187014,
+      "mean_predicted": 0.528921227625183,
+      "observed": 0.5075719514820929
+    },
+    "validation 2023 | Other club competitions": {
+      "states": 6956,
+      "matches": 66,
+      "intercept": 0.7620961260258581,
+      "mean_predicted": 0.5288341040418306,
+      "observed": 0.586112708453134
+    },
+    "test 2024 onwards | IPL": {
+      "states": 24022,
+      "matches": 208,
+      "intercept": 1.0169943069878087,
+      "mean_predicted": 0.41800475848420277,
+      "observed": 0.5338023478478062
+    },
+    "test 2024 onwards | Other major leagues": {
+      "states": 123154,
+      "matches": 1088,
+      "intercept": 0.4575927384284227,
+      "mean_predicted": 0.4647805635811211,
+      "observed": 0.5232635561979311
+    },
+    "test 2024 onwards | Internationals, full members": {
+      "states": 28137,
+      "matches": 252,
+      "intercept": 0.4947591877248204,
+      "mean_predicted": 0.39595258504046826,
+      "observed": 0.4543839073106586
+    },
+    "test 2024 onwards | Internationals, other": {
+      "states": 133724,
+      "matches": 1280,
+      "intercept": -0.276874236501995,
+      "mean_predicted": 0.478086231049259,
+      "observed": 0.45081660734049234
+    },
+    "test 2024 onwards | Other club competitions": {
+      "states": 49545,
+      "matches": 450,
+      "intercept": -0.10306242127633039,
+      "mean_predicted": 0.5088602540119322,
+      "observed": 0.4975275002522959
+    }
+  },
+  "players": {
+    "batting_runs_per_ball": {
+      "years": {
+        "2023": {
+          "players": 413,
+          "mu": 1.3020941977273974,
+          "tau2": 0.018583334821373185,
+          "k_balls": 139.1972948759795,
+          "weighted_mse": {
+            "average": 0.03411314664693546,
+            "raw": 0.045997764996081554,
+            "shrunk": 0.02886296828363554
+          }
+        },
+        "2024": {
+          "players": 448,
+          "mu": 1.3195611486801113,
+          "tau2": 0.01901070606990496,
+          "k_balls": 136.06806224860395,
+          "weighted_mse": {
+            "average": 0.0389608554625761,
+            "raw": 0.043783680388272204,
+            "shrunk": 0.03270958843036032
+          }
+        },
+        "2025": {
+          "players": 435,
+          "mu": 1.3416555474293625,
+          "tau2": 0.021471311672665534,
+          "k_balls": 120.47470486876928,
+          "weighted_mse": {
+            "average": 0.03406981497986538,
+            "raw": 0.03811985879868216,
+            "shrunk": 0.026949507814324824
+          }
+        }
+      },
+      "by_prior_balls": {
+        "100 to 499 balls": {
+          "players": 531,
+          "average": 0.042368197040782145,
+          "raw": 0.05122895349444194,
+          "shrunk": 0.041392529470781425
+        },
+        "under 100 balls": {
+          "players": 180,
+          "average": 0.04584662211095817,
+          "raw": 0.18736693351701886,
+          "shrunk": 0.045111724962284924
+        },
+        "500 balls or more": {
+          "players": 585,
+          "average": 0.031728972992329664,
+          "raw": 0.02362351939391646,
+          "shrunk": 0.022592966968860696
+        }
+      },
+      "overall": {
+        "average": 0.03571079330051027,
+        "raw": 0.0424751424883067,
+        "shrunk": 0.029466174107757512,
+        "players_seasons": 1296,
+        "shrunk_vs_raw_change": -0.30627250712885834
+      }
+    },
+    "dismissals_per_ball": {
+      "years": {
+        "2023": {
+          "players": 413,
+          "mu": 0.05388510731734095,
+          "tau2": 0.00035171968621738057,
+          "k_balls": 144.94924374301428,
+          "weighted_mse": {
+            "average": 0.00028382741827598975,
+            "raw": 0.0006047697209562401,
+            "shrunk": 0.0002278851117540951
+          }
+        },
+        "2024": {
+          "players": 448,
+          "mu": 0.05456500905761726,
+          "tau2": 0.00034582995221873753,
+          "k_balls": 149.17062132180556,
+          "weighted_mse": {
+            "average": 0.00026599588187759535,
+            "raw": 0.0005842197624136026,
+            "shrunk": 0.00021439157834799187
+          }
+        },
+        "2025": {
+          "players": 435,
+          "mu": 0.05505557757691814,
+          "tau2": 0.00034746724370472113,
+          "k_balls": 149.7247924722385,
+          "weighted_mse": {
+            "average": 0.00026444419728911285,
+            "raw": 0.0007791022906121888,
+            "shrunk": 0.00019071970649388634
+          }
+        }
+      },
+      "by_prior_balls": {
+        "100 to 499 balls": {
+          "players": 531,
+          "average": 0.00032717889515595,
+          "raw": 0.00044595895950700823,
+          "shrunk": 0.00030935679468031574
+        },
+        "under 100 balls": {
+          "players": 180,
+          "average": 0.0005894730856603299,
+          "raw": 0.006547257245270493,
+          "shrunk": 0.0005226738080989986
+        },
+        "500 balls or more": {
+          "players": 585,
+          "average": 0.00021335275069782347,
+          "raw": 0.0001443610726468351,
+          "shrunk": 0.00013425970816855677
+        }
+      },
+      "overall": {
+        "average": 0.00027103969970225403,
+        "raw": 0.0006595829351383978,
+        "shrunk": 0.00021025229883104248,
+        "players_seasons": 1296,
+        "shrunk_vs_raw_change": -0.6812344776825889
+      }
+    },
+    "bowling_runs_per_ball": {
+      "years": {
+        "2023": {
+          "players": 391,
+          "mu": 1.3529507033032164,
+          "tau2": 0.02120841195984577,
+          "k_balls": 119.63096586217871,
+          "weighted_mse": {
+            "average": 0.03301030341678464,
+            "raw": 0.037417271174103164,
+            "shrunk": 0.026258362851378246
+          }
+        },
+        "2024": {
+          "players": 422,
+          "mu": 1.373457358351618,
+          "tau2": 0.02167757283414388,
+          "k_balls": 117.0418305855289,
+          "weighted_mse": {
+            "average": 0.033060932718937036,
+            "raw": 0.032518867340974526,
+            "shrunk": 0.02431208676549794
+          }
+        },
+        "2025": {
+          "players": 441,
+          "mu": 1.3975086652682587,
+          "tau2": 0.0217797367463117,
+          "k_balls": 116.49281332975671,
+          "weighted_mse": {
+            "average": 0.03164755425306098,
+            "raw": 0.03889859964015618,
+            "shrunk": 0.02588659008960067
+          }
+        }
+      },
+      "by_prior_balls": {
+        "500 balls or more": {
+          "players": 575,
+          "average": 0.026318724248131017,
+          "raw": 0.020923178901626566,
+          "shrunk": 0.019716526518020763
+        },
+        "under 100 balls": {
+          "players": 148,
+          "average": 0.04635241364433807,
+          "raw": 0.169636632147643,
+          "shrunk": 0.044361852840824285
+        },
+        "100 to 499 balls": {
+          "players": 531,
+          "average": 0.043864758440004564,
+          "raw": 0.04260085304025099,
+          "shrunk": 0.03462652490950571
+        }
+      },
+      "overall": {
+        "average": 0.03254095014056593,
+        "raw": 0.03631462931979646,
+        "shrunk": 0.025477611241984326,
+        "players_seasons": 1254,
+        "shrunk_vs_raw_change": -0.2984201761328312
+      }
+    }
+  },
+  "worm": {
+    "match_id": "1415755",
+    "chasing": "South Africa",
+    "target": 177,
+    "chase_won": false,
+    "peak_p": 0.9526320445482703,
+    "peak_state": {
+      "runs_needed": 27,
+      "balls_left": 28,
+      "wickets_left": 6
+    }
+  }
+}
